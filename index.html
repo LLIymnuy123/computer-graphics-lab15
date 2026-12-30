@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ЛР 15. Экспорт OBJ</title><link rel="stylesheet" href="style.css">
+<article id="models">
+<header><h1><small>ЛР 15</small>Сохранение моделей в OBJ</h1>
+<button id="save" class="save">Сохранить OBJ</button></header>
+<section>
+<canvas id="view" width="1180" height="790"></canvas>
+<aside>
+<table><thead><tr><th>Модель</th><th>ЛР</th><th>Вершин</th><th>Граней</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="az"></div><div id="el"></div>
+<label class="check"><input type="checkbox" id="wire" checked>Показать рёбра</label>
+</aside></section>
+<footer><b id="name"></b><span id="check"></span></footer></article>
+<p class="hint">Выберите модель в таблице. При экспорте сохраняются координаты до поворота и экранного масштабирования. У поверхности 9б для предпросмотра сжата ось Y.</p>
+<script src="geometry.js"></script><script src="reader.js"></script><script src="view.js"></script>
+<script>
+const az=range("az","Поворот",-180,180,35),el=range("el","Наклон",-89,89,25);
+const labels=["Тетраэдр","Октаэдр","Безье","Ду–Сабин","Функция 9б"];
+const labs=[11,11,12,12,14], meshes=Object.values(models).map(fn=>fn());
+let chosen=3;
+function draw() {
+  az.show(); el.show();
+  const mesh=meshes[chosen];
+  const obj=toOBJ(mesh);
+  const check=readOBJ(obj,new Map());
+  const ok=JSON.stringify(mesh.v)===JSON.stringify(check.v)&&JSON.stringify(mesh.f)===JSON.stringify(check.f);
+  $("check").textContent=ok?"Повторное чтение · координаты и индексы совпали":"Ошибка при проверке";
+  $("name").textContent=mesh.name+".obj";
+  $("save").onclick=()=>saveFile(mesh.name+".obj",obj);
+  render(check,+az.value,+el.value,$("wire").checked,chosen===4?4/Math.exp(9.5*pi):1);
+  [...$("rows").children].forEach((r,i)=>r.classList.toggle("active",i===chosen));
+}
+meshes.forEach((m,i)=>{
+  const row=$("rows").insertRow();
+  [labels[i],labs[i],m.v.length,m.f.length].forEach(t=>row.insertCell().textContent=t);
+  row.onclick=()=>{chosen=i;draw();};
+});
+drag(az,el);$("wire").onchange=draw;draw();
+</script></html>
